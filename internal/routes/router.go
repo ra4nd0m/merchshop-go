@@ -1,12 +1,13 @@
-package http
+package routes
 
 import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/ra4nd0m/merchshop-go/internal/handlers"
 )
 
-func NewRouter() http.Handler {
+func NewRouter(authHandler *handlers.AuthHandler) http.Handler {
 	r := chi.NewRouter()
 
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -14,6 +15,8 @@ func NewRouter() http.Handler {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
+
+	r.Post("/api/auth", authHandler.Authenticate)
 
 	return r
 }

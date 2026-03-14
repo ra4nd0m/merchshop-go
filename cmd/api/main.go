@@ -5,8 +5,11 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/ra4nd0m/merchshop-go/internal/auth"
 	"github.com/ra4nd0m/merchshop-go/internal/config"
-	apphttp "github.com/ra4nd0m/merchshop-go/internal/http"
+	"github.com/ra4nd0m/merchshop-go/internal/handlers"
+	"github.com/ra4nd0m/merchshop-go/internal/routes"
+	authservice "github.com/ra4nd0m/merchshop-go/internal/service/auth"
 	"github.com/ra4nd0m/merchshop-go/internal/store/postgres"
 )
 
@@ -26,7 +29,14 @@ func main() {
 		log.Fatalf("run migrations: %v", err)
 	}
 
-	router := apphttp.NewRouter()
+	userRepo := postgres.NewUserRepository(db)
+	passwordManager := auth.NewPasswordManager(0)
+	tokenManager := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTTTL)
+
+	authService := authservice.NewService(userRepo, passwordManager, tokenManager)
+	authHandler := handlers.NewAuthHandler(authService)
+
+	router := routes.NewRouter(authHandler)
 
 	srv := &http.Server{
 		Addr:         cfg.HTTPAddr,
