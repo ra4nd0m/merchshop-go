@@ -26,7 +26,7 @@ func (r *UserRepository) GetByUsername(ctx context.Context, username string) (do
 
 	var user domain.User
 
-	err := r.db.QueryRowContext(ctx, query, user).Scan(
+	err := r.db.QueryRowContext(ctx, query, username).Scan(
 		&user.ID,
 		&user.Username,
 		&user.PasswordHash,
