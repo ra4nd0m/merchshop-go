@@ -100,7 +100,7 @@ func (s *Service) BuyItem(ctx context.Context, userID int64, itemName string) er
 	}
 
 	return s.txManager.WithinTransaction(ctx, func(txCtx context.Context) error {
-		item, found, err := s.merch.GetByName(ctx, itemName)
+		item, found, err := s.merch.GetByName(txCtx, itemName)
 		if err != nil {
 			return fmt.Errorf("get merch by name: %w", err)
 		}
@@ -109,12 +109,12 @@ func (s *Service) BuyItem(ctx context.Context, userID int64, itemName string) er
 			return ErrItemNotFound
 		}
 
-		ok, err := s.users.DeductBalance(ctx, userID, item.Price)
+		ok, err := s.users.DeductBalance(txCtx, userID, item.Price)
 		if err != nil {
 			return fmt.Errorf("deduct balance: %w", err)
 		}
 		if !ok {
-			_, found, err := s.users.GetByID(ctx, userID)
+			_, found, err := s.users.GetByID(txCtx, userID)
 			if err != nil {
 				return fmt.Errorf("recheck user existence: %w", err)
 			}
@@ -123,7 +123,7 @@ func (s *Service) BuyItem(ctx context.Context, userID int64, itemName string) er
 			}
 			return ErrInsufficientFunds
 		}
-		if err := s.purchases.AddOrIncrement(ctx, userID, item.ID); err != nil {
+		if err := s.purchases.AddOrIncrement(txCtx, userID, item.ID); err != nil {
 			return fmt.Errorf("add purchase: %w", err)
 		}
 		return nil
@@ -140,8 +140,8 @@ func (s *Service) SendCoin(ctx context.Context, senderID int64, toUsername strin
 		return fmt.Errorf("%w amount must be positive", ErrInvalidInput)
 	}
 
-	return s.txManager.WithinTransaction(ctx, func(ctx context.Context) error {
-		receiver, found, err := s.users.GetByUsername(ctx, toUsername)
+	return s.txManager.WithinTransaction(ctx, func(txCtx context.Context) error {
+		receiver, found, err := s.users.GetByUsername(txCtx, toUsername)
 		if err != nil {
 			return fmt.Errorf("get receiver by username: %w", err)
 		}
@@ -157,7 +157,7 @@ func (s *Service) SendCoin(ctx context.Context, senderID int64, toUsername strin
 		var lockedReceiver domain.User
 
 		if senderID < receiver.ID {
-			sender, found, err = s.users.GetByIDForUpdate(ctx, senderID)
+			sender, found, err = s.users.GetByIDForUpdate(txCtx, senderID)
 			if err != nil {
 				return fmt.Errorf("lock sender: %w", err)
 			}
@@ -165,7 +165,7 @@ func (s *Service) SendCoin(ctx context.Context, senderID int64, toUsername strin
 				return ErrUserNotFound
 			}
 
-			lockedReceiver, found, err = s.users.GetByIDForUpdate(ctx, receiver.ID)
+			lockedReceiver, found, err = s.users.GetByIDForUpdate(txCtx, receiver.ID)
 			if err != nil {
 				return fmt.Errorf("lock receiver: %w", err)
 			}
@@ -173,7 +173,7 @@ func (s *Service) SendCoin(ctx context.Context, senderID int64, toUsername strin
 				return ErrReceiverNotFound
 			}
 		} else {
-			lockedReceiver, found, err = s.users.GetByIDForUpdate(ctx, receiver.ID)
+			lockedReceiver, found, err = s.users.GetByIDForUpdate(txCtx, receiver.ID)
 			if err != nil {
 				return fmt.Errorf("lock receiver: %w", err)
 			}
@@ -181,7 +181,7 @@ func (s *Service) SendCoin(ctx context.Context, senderID int64, toUsername strin
 				return ErrReceiverNotFound
 			}
 
-			sender, found, err = s.users.GetByIDForUpdate(ctx, senderID)
+			sender, found, err = s.users.GetByIDForUpdate(txCtx, senderID)
 			if err != nil {
 				return fmt.Errorf("lock sender: %w", err)
 			}
@@ -194,15 +194,15 @@ func (s *Service) SendCoin(ctx context.Context, senderID int64, toUsername strin
 			return ErrInsufficientFunds
 		}
 
-		if err := s.users.ChangeBalance(ctx, sender.ID, -amount); err != nil {
+		if err := s.users.ChangeBalance(txCtx, sender.ID, -amount); err != nil {
 			return fmt.Errorf("deduct sender balance: %w", err)
 		}
 
-		if err := s.users.ChangeBalance(ctx, lockedReceiver.ID, amount); err != nil {
+		if err := s.users.ChangeBalance(txCtx, lockedReceiver.ID, amount); err != nil {
 			return fmt.Errorf("add receiver balance: %w", err)
 		}
 
-		if err := s.transfers.Create(ctx, sender.ID, lockedReceiver.ID, amount); err != nil {
+		if err := s.transfers.Create(txCtx, sender.ID, lockedReceiver.ID, amount); err != nil {
 			return fmt.Errorf("create transfer record: %w", err)
 		}
 
