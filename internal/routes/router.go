@@ -7,7 +7,11 @@ import (
 	"github.com/ra4nd0m/merchshop-go/internal/handlers"
 )
 
-func NewRouter(authHandler *handlers.AuthHandler) http.Handler {
+func NewRouter(
+	authHandler *handlers.AuthHandler,
+	infoHandler *handlers.InfoHandler,
+	authMiddleware func(http.Handler) http.Handler,
+) http.Handler {
 	r := chi.NewRouter()
 
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -17,6 +21,11 @@ func NewRouter(authHandler *handlers.AuthHandler) http.Handler {
 	})
 
 	r.Post("/api/auth", authHandler.Authenticate)
+
+	r.Group(func(r chi.Router) {
+		r.Use(authMiddleware)
+		r.Get("/api/info", infoHandler.GetInfo)
+	})
 
 	return r
 }

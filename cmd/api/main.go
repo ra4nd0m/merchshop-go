@@ -8,8 +8,10 @@ import (
 	"github.com/ra4nd0m/merchshop-go/internal/auth"
 	"github.com/ra4nd0m/merchshop-go/internal/config"
 	"github.com/ra4nd0m/merchshop-go/internal/handlers"
+	"github.com/ra4nd0m/merchshop-go/internal/middleware"
 	"github.com/ra4nd0m/merchshop-go/internal/routes"
 	authservice "github.com/ra4nd0m/merchshop-go/internal/service/auth"
+	"github.com/ra4nd0m/merchshop-go/internal/service/wallet"
 	"github.com/ra4nd0m/merchshop-go/internal/store/postgres"
 )
 
@@ -30,13 +32,21 @@ func main() {
 	}
 
 	userRepo := postgres.NewUserRepository(db)
+	purchaseRepo := postgres.NewPurchaseRepository(db)
+	transferRepo := postgres.NewTransferRepository(db)
+
 	passwordManager := auth.NewPasswordManager(0)
 	tokenManager := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTTTL)
 
 	authService := authservice.NewService(userRepo, passwordManager, tokenManager)
-	authHandler := handlers.NewAuthHandler(authService)
+	walletService := wallet.NewService(userRepo, purchaseRepo, transferRepo)
 
-	router := routes.NewRouter(authHandler)
+	authHandler := handlers.NewAuthHandler(authService)
+	infoHandler := handlers.NewInfoHandler(walletService)
+
+	authMW := middleware.NewAuthMiddleware(tokenManager)
+
+	router := routes.NewRouter(authHandler, infoHandler, authMW)
 
 	srv := &http.Server{
 		Addr:         cfg.HTTPAddr,

@@ -11,7 +11,7 @@ import (
 )
 
 type TokenParser interface {
-	Parse(tokenStr string) (*auth.Claims, error)
+	ParseToken(tokenStr string) (*auth.Claims, error)
 }
 
 type contextKey string
@@ -35,7 +35,7 @@ func NewAuthMiddleware(parser TokenParser) func(next http.Handler) http.Handler 
 				return
 			}
 
-			claims, err := parser.Parse(tokenStr)
+			claims, err := parser.ParseToken(tokenStr)
 			if err != nil {
 				writeJSONError(w, http.StatusUnauthorized, "unauthorized")
 				return
