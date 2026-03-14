@@ -93,3 +93,24 @@ func (r *UserRepository) GetByID(ctx context.Context, userID int64) (domain.User
 
 	return user, true, nil
 }
+
+func (r *UserRepository) DeducBalance(ctx context.Context, userID int64, amount int) (bool, error) {
+	const query = `
+		UPDATE users
+		SET balance = balance - $2
+		WHERE id = $1 AND balance >= $2
+		RETURNING balance
+	`
+	exec := executorFromContext(ctx, r.db)
+
+	var newBalance int
+	err := exec.QueryRowContext(ctx, query, userID, amount).Scan(&newBalance)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		return false, fmt.Errorf("deduct balance: %w", err)
+	}
+
+	return true, nil
+}

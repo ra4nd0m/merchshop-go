@@ -49,3 +49,19 @@ func (r *PurchaseRepository) ListByUserID(ctx context.Context, userID int64) ([]
 
 	return items, nil
 }
+
+func (r *PurchaseRepository) AddOrIncrement(ctx context.Context, userID, merchItemID int64) error {
+	const query = `
+		INSERT INTO purchases (user_id, merch_item_id, quantity)
+		VALUES ($1, $2, 1)
+		ON CONFLICT (user_id, merch_item_id) 
+		DO UPDATE SET quantity = purchases.quantity + 1
+	`
+
+	exec := executorFromContext(ctx, r.db)
+
+	if _, err := exec.ExecContext(ctx, query, userID, merchItemID); err != nil {
+		return fmt.Errorf("add or increment purchase: %w", err)
+	}
+	return nil
+}
