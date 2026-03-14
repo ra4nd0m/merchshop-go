@@ -9,7 +9,7 @@ import (
 	"github.com/ra4nd0m/merchshop-go/internal/domain"
 )
 
-type UserRpository interface {
+type UserRepository interface {
 	GetByUsername(ctx context.Context, username string) (domain.User, bool, error)
 	Create(ctx context.Context, username, passwordHash string) (domain.User, error)
 }
@@ -24,12 +24,12 @@ type TokenManager interface {
 }
 
 type Service struct {
-	users     UserRpository
+	users     UserRepository
 	passwords PasswordManager
 	tokens    TokenManager
 }
 
-func NewService(users UserRpository, passwords PasswordManager, tokens TokenManager) *Service {
+func NewService(users UserRepository, passwords PasswordManager, tokens TokenManager) *Service {
 	return &Service{
 		users:     users,
 		passwords: passwords,
