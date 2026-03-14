@@ -1,8 +1,12 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log"
 	"net/http"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/ra4nd0m/merchshop-go/internal/config"
@@ -61,9 +65,44 @@ func main() {
 		IdleTimeout:  60 * time.Second,
 	}
 
-	log.Printf("starting server on %s", cfg.HTTPAddr)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
-	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		log.Fatalf("listen and serve: %v", err)
+	serverErrCh := make(chan error, 1)
+
+	go func() {
+		log.Printf("starting server on %s", cfg.HTTPAddr)
+
+		err := srv.ListenAndServe()
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			serverErrCh <- err
+			return
+		}
+
+		serverErrCh <- nil
+	}()
+
+	select {
+	case err := <-serverErrCh:
+		if err != nil {
+			log.Fatalf("server error: %v", err)
+		}
+		return
+	case <-ctx.Done():
+		log.Println("shutting down server...")
 	}
+
+	stop()
+
+	shutdpwnCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := srv.Shutdown(shutdpwnCtx); err != nil {
+		log.Printf("graceful shutdown failed: %v", err)
+
+		if err := srv.Close(); err != nil {
+			log.Printf("force close server %v", err)
+		}
+	}
+	log.Println("server stopped")
 }
