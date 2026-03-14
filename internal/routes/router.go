@@ -10,6 +10,7 @@ import (
 func NewRouter(
 	authHandler *handlers.AuthHandler,
 	infoHandler *handlers.InfoHandler,
+	merchHandler *handlers.MerchHandler,
 	authMiddleware func(http.Handler) http.Handler,
 ) http.Handler {
 	r := chi.NewRouter()
@@ -25,6 +26,7 @@ func NewRouter(
 	r.Group(func(r chi.Router) {
 		r.Use(authMiddleware)
 		r.Get("/api/info", infoHandler.GetInfo)
+		r.Get("/api/buy/{item}", merchHandler.BuyItem)
 	})
 
 	return r

@@ -31,7 +31,10 @@ func main() {
 		log.Fatalf("run migrations: %v", err)
 	}
 
+	txManager := postgres.NewTxManager(db)
+
 	userRepo := postgres.NewUserRepository(db)
+	merchRepo := postgres.NewMerchRepository(db)
 	purchaseRepo := postgres.NewPurchaseRepository(db)
 	transferRepo := postgres.NewTransferRepository(db)
 
@@ -39,14 +42,15 @@ func main() {
 	tokenManager := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTTTL)
 
 	authService := authservice.NewService(userRepo, passwordManager, tokenManager)
-	walletService := wallet.NewService(userRepo, purchaseRepo, transferRepo)
+	walletService := wallet.NewService(txManager, userRepo, merchRepo, purchaseRepo, transferRepo)
 
 	authHandler := handlers.NewAuthHandler(authService)
 	infoHandler := handlers.NewInfoHandler(walletService)
+	merchHandler := handlers.NewMerchHandler(walletService)
 
 	authMW := middleware.NewAuthMiddleware(tokenManager)
 
-	router := routes.NewRouter(authHandler, infoHandler, authMW)
+	router := routes.NewRouter(authHandler, infoHandler, merchHandler, authMW)
 
 	srv := &http.Server{
 		Addr:         cfg.HTTPAddr,

@@ -94,7 +94,7 @@ func (r *UserRepository) GetByID(ctx context.Context, userID int64) (domain.User
 	return user, true, nil
 }
 
-func (r *UserRepository) DeducBalance(ctx context.Context, userID int64, amount int) (bool, error) {
+func (r *UserRepository) DeductBalance(ctx context.Context, userID int64, amount int) (bool, error) {
 	const query = `
 		UPDATE users
 		SET balance = balance - $2
