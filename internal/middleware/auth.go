@@ -6,12 +6,12 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/ra4nd0m/merchshop-go/internal/auth"
 	"github.com/ra4nd0m/merchshop-go/internal/dto"
+	"github.com/ra4nd0m/merchshop-go/internal/security"
 )
 
 type TokenParser interface {
-	ParseToken(tokenStr string) (*auth.Claims, error)
+	ParseToken(tokenStr string) (*security.Claims, error)
 }
 
 type contextKey string
@@ -47,8 +47,8 @@ func NewAuthMiddleware(parser TokenParser) func(next http.Handler) http.Handler 
 	}
 }
 
-func ClaimsFromContext(ctx context.Context) (*auth.Claims, bool) {
-	claims, ok := ctx.Value(claimsContextKey).(*auth.Claims)
+func ClaimsFromContext(ctx context.Context) (*security.Claims, bool) {
+	claims, ok := ctx.Value(claimsContextKey).(*security.Claims)
 	return claims, ok
 }
 

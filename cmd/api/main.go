@@ -5,12 +5,12 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/ra4nd0m/merchshop-go/internal/auth"
 	"github.com/ra4nd0m/merchshop-go/internal/config"
 	"github.com/ra4nd0m/merchshop-go/internal/handlers"
 	"github.com/ra4nd0m/merchshop-go/internal/middleware"
 	"github.com/ra4nd0m/merchshop-go/internal/routes"
-	authservice "github.com/ra4nd0m/merchshop-go/internal/service/auth"
+	"github.com/ra4nd0m/merchshop-go/internal/security"
+	"github.com/ra4nd0m/merchshop-go/internal/service/auth"
 	"github.com/ra4nd0m/merchshop-go/internal/service/wallet"
 	"github.com/ra4nd0m/merchshop-go/internal/store/postgres"
 )
@@ -38,10 +38,10 @@ func main() {
 	purchaseRepo := postgres.NewPurchaseRepository(db)
 	transferRepo := postgres.NewTransferRepository(db)
 
-	passwordManager := auth.NewPasswordManager(0)
-	tokenManager := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTTTL)
+	passwordManager := security.NewPasswordManager(0)
+	tokenManager := security.NewTokenManager(cfg.JWTSecret, cfg.JWTTTL)
 
-	authService := authservice.NewService(userRepo, passwordManager, tokenManager)
+	authService := auth.NewService(userRepo, passwordManager, tokenManager)
 	walletService := wallet.NewService(txManager, userRepo, merchRepo, purchaseRepo, transferRepo)
 
 	authHandler := handlers.NewAuthHandler(authService)
