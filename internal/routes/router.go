@@ -11,6 +11,7 @@ func NewRouter(
 	authHandler *handlers.AuthHandler,
 	infoHandler *handlers.InfoHandler,
 	merchHandler *handlers.MerchHandler,
+	coinHandler *handlers.CoinHandler,
 	authMiddleware func(http.Handler) http.Handler,
 ) http.Handler {
 	r := chi.NewRouter()
@@ -27,6 +28,7 @@ func NewRouter(
 		r.Use(authMiddleware)
 		r.Get("/api/info", infoHandler.GetInfo)
 		r.Get("/api/buy/{item}", merchHandler.BuyItem)
+		r.Post("/api/sendCoin", coinHandler.SendCoin)
 	})
 
 	return r

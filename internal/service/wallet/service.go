@@ -14,7 +14,10 @@ type TxManager interface {
 
 type UserRepository interface {
 	GetByID(ctx context.Context, userID int64) (domain.User, bool, error)
+	GetByUsername(ctx context.Context, username string) (domain.User, bool, error)
+	GetByIDForUpdate(ctx context.Context, userID int64) (domain.User, bool, error)
 	DeductBalance(ctx context.Context, userID int64, amount int) (bool, error)
+	ChangeBalance(ctx context.Context, userID int64, amount int) error
 }
 
 type MerchRepository interface {
@@ -29,6 +32,7 @@ type PurchaseRepository interface {
 type TransferRepository interface {
 	ListReceivedByUserID(ctx context.Context, userID int64) ([]domain.ReceivedTransfer, error)
 	ListSentByUserID(ctx context.Context, userID int64) ([]domain.SentTransfer, error)
+	Create(ctx context.Context, senderID, receiverID int64, amount int) error
 }
 
 type Service struct {
@@ -123,5 +127,86 @@ func (s *Service) BuyItem(ctx context.Context, userID int64, itemName string) er
 			return fmt.Errorf("add purchase: %w", err)
 		}
 		return nil
+	})
+}
+
+func (s *Service) SendCoin(ctx context.Context, senderID int64, toUsername string, amount int) error {
+	toUsername = strings.TrimSpace(toUsername)
+
+	switch {
+	case toUsername == "":
+		return fmt.Errorf("%w recipient username is required", ErrInvalidInput)
+	case amount <= 0:
+		return fmt.Errorf("%w amount must be positive", ErrInvalidInput)
+	}
+
+	return s.txManager.WithinTransaction(ctx, func(ctx context.Context) error {
+		receiver, found, err := s.users.GetByUsername(ctx, toUsername)
+		if err != nil {
+			return fmt.Errorf("get receiver by username: %w", err)
+		}
+		if !found {
+			return ErrReceiverNotFound
+		}
+
+		if receiver.ID == senderID {
+			return ErrSelfTransfer
+		}
+
+		var sender domain.User
+		var lockedReceiver domain.User
+
+		if senderID < receiver.ID {
+			sender, found, err = s.users.GetByIDForUpdate(ctx, senderID)
+			if err != nil {
+				return fmt.Errorf("lock sender: %w", err)
+			}
+			if !found {
+				return ErrUserNotFound
+			}
+
+			lockedReceiver, found, err = s.users.GetByIDForUpdate(ctx, receiver.ID)
+			if err != nil {
+				return fmt.Errorf("lock receiver: %w", err)
+			}
+			if !found {
+				return ErrReceiverNotFound
+			}
+		} else {
+			lockedReceiver, found, err = s.users.GetByIDForUpdate(ctx, receiver.ID)
+			if err != nil {
+				return fmt.Errorf("lock receiver: %w", err)
+			}
+			if !found {
+				return ErrReceiverNotFound
+			}
+
+			sender, found, err = s.users.GetByIDForUpdate(ctx, senderID)
+			if err != nil {
+				return fmt.Errorf("lock sender: %w", err)
+			}
+			if !found {
+				return ErrUserNotFound
+			}
+		}
+
+		if sender.Balance < amount {
+			return ErrInsufficientFunds
+		}
+
+		if err := s.users.ChangeBalance(ctx, sender.ID, -amount); err != nil {
+			return fmt.Errorf("deduct sender balance: %w", err)
+		}
+
+		if err := s.users.ChangeBalance(ctx, lockedReceiver.ID, amount); err != nil {
+			return fmt.Errorf("add receiver balance: %w", err)
+		}
+
+		if err := s.transfers.Create(ctx, sender.ID, lockedReceiver.ID, amount); err != nil {
+			return fmt.Errorf("create transfer record: %w", err)
+		}
+
+		return nil
+
 	})
 }

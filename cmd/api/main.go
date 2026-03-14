@@ -47,10 +47,11 @@ func main() {
 	authHandler := handlers.NewAuthHandler(authService)
 	infoHandler := handlers.NewInfoHandler(walletService)
 	merchHandler := handlers.NewMerchHandler(walletService)
+	coinHandler := handlers.NewCoinHandler(walletService)
 
 	authMW := middleware.NewAuthMiddleware(tokenManager)
 
-	router := routes.NewRouter(authHandler, infoHandler, merchHandler, authMW)
+	router := routes.NewRouter(authHandler, infoHandler, merchHandler, coinHandler, authMW)
 
 	srv := &http.Server{
 		Addr:         cfg.HTTPAddr,

@@ -85,3 +85,19 @@ func (r *TransferRepository) ListSentByUserID(ctx context.Context, userID int64)
 
 	return transfers, nil
 }
+
+func (r *TransferRepository) Create(ctx context.Context, senderID, receiverID int64, amount int) error {
+	const query = `
+		INSERT INTO coin_transfers (sender_id, receiver_id, amount)
+		VALUES ($1, $2, $3)
+	`
+
+	exec := executorFromContext(ctx, r.db)
+
+	_, err := exec.ExecContext(ctx, query, senderID, receiverID, amount)
+	if err != nil {
+		return fmt.Errorf("create transfer: %w", err)
+	}
+
+	return nil
+}
