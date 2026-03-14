@@ -66,3 +66,30 @@ func (r *UserRepository) Create(ctx context.Context, username, passwordHash stri
 	}
 	return user, nil
 }
+
+func (r *UserRepository) GetByID(ctx context.Context, userID int64) (domain.User, bool, error) {
+	const query = `
+		SELECT id, username, password_hash, balance, created_at
+		FROM users
+		WHERE id = $1
+	`
+
+	var user domain.User
+
+	err := r.db.QueryRowContext(ctx, query, userID).Scan(
+		&user.ID,
+		&user.Username,
+		&user.PasswordHash,
+		&user.Balance,
+		&user.CreatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.User{}, false, nil
+		}
+
+		return domain.User{}, false, fmt.Errorf("scan user by id: %w", err)
+	}
+
+	return user, true, nil
+}
