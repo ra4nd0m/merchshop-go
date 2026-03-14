@@ -3,42 +3,42 @@ package main
 import (
 	"log"
 	"net/http"
-	"os"
 	"time"
 
-	"github.com/go-chi/chi/v5"
+	"github.com/ra4nd0m/merchshop-go/internal/config"
+	apphttp "github.com/ra4nd0m/merchshop-go/internal/http"
+	"github.com/ra4nd0m/merchshop-go/internal/store/postgres"
 )
 
 func main() {
-	addr := getEnv("HTTP_ADDR", ":8080")
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("load config: %v", err)
+	}
 
-	r := chi.NewRouter()
+	db, err := postgres.Open(cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("open database: %v", err)
+	}
+	defer db.Close()
 
-	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"status":"ok"}`))
-	})
+	if err := postgres.RunMigrations(db, "migrations"); err != nil {
+		log.Fatalf("run migrations: %v", err)
+	}
+
+	router := apphttp.NewRouter()
 
 	srv := &http.Server{
-		Addr:         addr,
-		Handler:      r,
+		Addr:         cfg.HTTPAddr,
+		Handler:      router,
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  60 * time.Second,
 	}
 
-	log.Printf("starting server on %s", addr)
+	log.Printf("starting server on %s", cfg.HTTPAddr)
 
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		log.Fatal(err)
+		log.Fatalf("listen and serve: %v", err)
 	}
-}
-
-func getEnv(key, fallback string) string {
-	value := os.Getenv(key)
-	if value == "" {
-		return fallback
-	}
-	return value
 }
