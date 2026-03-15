@@ -30,7 +30,9 @@ func (r *TransferRepository) ListReceivedByUserID(ctx context.Context, userID in
 	if err != nil {
 		return nil, fmt.Errorf("query received transfers: %w", err)
 	}
-	defer rows.Close()
+	defer func() {
+		_ = rows.Close()
+	}()
 
 	transfers := make([]domain.ReceivedTransfer, 0)
 
@@ -65,7 +67,9 @@ func (r *TransferRepository) ListSentByUserID(ctx context.Context, userID int64)
 	if err != nil {
 		return nil, fmt.Errorf("query sent transfers: %w", err)
 	}
-	defer rows.Close()
+	defer func() {
+		_ = rows.Close()
+	}()
 
 	transfers := make([]domain.SentTransfer, 0)
 

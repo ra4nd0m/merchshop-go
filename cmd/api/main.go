@@ -29,7 +29,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("open database: %v", err)
 	}
-	defer db.Close()
+	defer func() {
+		if err := db.Close(); err != nil {
+			log.Printf("close database: %v", err)
+		}
+	}()
 
 	if err := postgres.RunMigrations(db, "migrations"); err != nil {
 		log.Fatalf("run migrations: %v", err)

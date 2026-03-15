@@ -52,7 +52,9 @@ func TestSendCoin_UpdatesBalancesAndHistoryForSenderAndReceiver(t *testing.T) {
 
 	sendResp, err := app.Client.Do(sendReq)
 	require.NoError(t, err)
-	defer sendResp.Body.Close()
+	defer func() {
+		require.NoError(t, sendResp.Body.Close())
+	}()
 
 	require.Equal(t, http.StatusOK, sendResp.StatusCode)
 

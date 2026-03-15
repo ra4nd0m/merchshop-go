@@ -51,7 +51,9 @@ func DecodeJSON[T any](t *testing.T, rr *httptest.ResponseRecorder) T {
 func DecodeClientJSON[T any](t *testing.T, resp *http.Response) T {
 	t.Helper()
 
-	defer resp.Body.Close()
+	defer func() {
+		require.NoError(t, resp.Body.Close())
+	}()
 
 	raw, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)

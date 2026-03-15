@@ -50,7 +50,7 @@ func TestTokenManager_GenerateAndParseToken_RoundTrip(t *testing.T) {
 	assert.Equal(t, "merchshop-go", claims.Issuer)
 	require.NotNil(t, claims.IssuedAt)
 	require.NotNil(t, claims.ExpiresAt)
-	assert.True(t, claims.ExpiresAt.Time.After(claims.IssuedAt.Time))
+	assert.True(t, claims.ExpiresAt.After(claims.IssuedAt.Time))
 }
 
 func TestTokenManager_ParseToken_ReturnsErrorForMalformedToken(t *testing.T) {

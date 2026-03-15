@@ -36,7 +36,9 @@ func TestBuyItem_UpdatesBalanceAndInventory(t *testing.T) {
 
 	buyResp, err := app.Client.Do(buyReq)
 	require.NoError(t, err)
-	defer buyResp.Body.Close()
+	defer func() {
+		require.NoError(t, buyResp.Body.Close())
+	}()
 
 	require.Equal(t, http.StatusOK, buyResp.StatusCode)
 
@@ -45,29 +47,10 @@ func TestBuyItem_UpdatesBalanceAndInventory(t *testing.T) {
 
 	infoResp, err := app.Client.Do(infoReq)
 	require.NoError(t, err)
-	defer infoResp.Body.Close()
 
 	require.Equal(t, http.StatusOK, infoResp.StatusCode)
 
 	infoBody := httpx.DecodeClientJSON[sharedUtils.InfoResponse](t, infoResp)
 	require.Equal(t, 980, infoBody.Coins)
 
-}
-
-func assertInventoryContains(
-	t *testing.T,
-	inventory []dto.InventoryItemResponse,
-	itemType string,
-	quantity int,
-) {
-	t.Helper()
-
-	for _, item := range inventory {
-		if item.Type == itemType {
-			require.Equal(t, quantity, item.Quantity)
-			return
-		}
-	}
-
-	t.Fatalf("expected inventory to contain %d of %s, but it was not found", quantity, itemType)
 }

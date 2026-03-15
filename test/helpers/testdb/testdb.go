@@ -54,7 +54,11 @@ func runMigrationsWithLock(t *testing.T, db *sql.DB, migrationsDir string) {
 	if err != nil {
 		t.Fatalf("open migration lock connection: %v", err)
 	}
-	defer conn.Close()
+	defer func() {
+		if err := conn.Close(); err != nil {
+			t.Errorf("close migration lock connection: %v", err)
+		}
+	}()
 
 	if _, err := conn.ExecContext(ctx, "SELECT pg_advisory_lock($1)", migrationsAdvisoryLockKey); err != nil {
 		t.Fatalf("acquire migration advisory lock: %v", err)
