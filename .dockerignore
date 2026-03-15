@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+coverage.out
+bin
+dist
+tmp
+vendor
+test
+*.md
+*.log
+Dockerfile*
+docker-compose*.yml
