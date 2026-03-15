@@ -31,6 +31,7 @@ func (h *MerchHandler) BuyItem(w http.ResponseWriter, r *http.Request) {
 
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
 	}
 
 	itemName := chi.URLParam(r, "item")
