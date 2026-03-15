@@ -24,7 +24,7 @@ func NewTokenManager(secret string, ttl time.Duration) *TokenManager {
 	return &TokenManager{
 		secret: []byte(secret),
 		ttl:    ttl,
-		issuer: "merchshhop-go",
+		issuer: "merchshop-go",
 	}
 }
 
