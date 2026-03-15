@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/ra4nd0m/merchshop-go/internal/dto"
@@ -52,6 +53,11 @@ func (h *CoinHandler) SendCoin(w http.ResponseWriter, r *http.Request) {
 			errors.Is(err, walletservice.ErrReceiverNotFound):
 			writeError(w, http.StatusBadRequest, err.Error())
 		default:
+			slog.ErrorContext(
+				r.Context(), "failed to send coin:",
+				slog.Any("error", err),
+				slog.String("path", r.URL.Path),
+			)
 			writeError(w, http.StatusInternalServerError, "internal server error")
 		}
 		return

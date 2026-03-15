@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/ra4nd0m/merchshop-go/internal/dto"
@@ -39,8 +40,13 @@ func (h *AuthHandler) Authenticate(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, authservice.ErrInvalidInput):
 			writeError(w, http.StatusBadRequest, err.Error())
 		case errors.Is(err, authservice.ErrInvalidCredentials):
-			writeError(w, http.StatusUnauthorized, "invalid username or password")
+			writeError(w, http.StatusUnauthorized, err.Error())
 		default:
+			slog.ErrorContext(
+				r.Context(), "authentication failed:",
+				slog.Any("error", err),
+				slog.String("path", r.URL.Path),
+			)
 			writeError(w, http.StatusInternalServerError, "internal server error")
 		}
 		return
