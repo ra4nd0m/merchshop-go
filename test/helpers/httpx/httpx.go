@@ -48,6 +48,19 @@ func DecodeJSON[T any](t *testing.T, rr *httptest.ResponseRecorder) T {
 	return out
 }
 
+func DecodeClientJSON[T any](t *testing.T, resp *http.Response) T {
+	t.Helper()
+
+	defer resp.Body.Close()
+
+	raw, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+
+	var out T
+	require.NoError(t, json.Unmarshal(raw, &out))
+	return out
+}
+
 func WithURLParam(req *http.Request, key, value string) *http.Request {
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add(key, value)
