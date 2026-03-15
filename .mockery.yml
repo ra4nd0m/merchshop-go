@@ -15,16 +15,19 @@ formatter-options:
 generate: true
 include-auto-generated: false
 log-level: info
-structname: '{{.Mock}}{{.InterfaceName}}'
-pkgname: '{{.SrcPackageName}}'
+structname: "{{.Mock}}{{.InterfaceName}}"
+pkgname: "{{.SrcPackageName}}"
 recursive: false
 require-template-schema-exists: true
 template: testify
-template-schema: '{{.Template}}.schema.json'
+template-schema: "{{.Template}}.schema.json"
 packages:
   github.com/ra4nd0m/merchshop-go/internal/service/auth:
     config:
       all: true
   github.com/ra4nd0m/merchshop-go/internal/service/wallet:
+    config:
+      all: true
+  github.com/ra4nd0m/merchshop-go/internal/handlers:
     config:
       all: true
