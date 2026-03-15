@@ -15,6 +15,7 @@ import (
 	"github.com/ra4nd0m/merchshop-go/internal/service/wallet"
 	"github.com/ra4nd0m/merchshop-go/internal/store/postgres"
 	"github.com/ra4nd0m/merchshop-go/test/helpers/testdb"
+	"github.com/ra4nd0m/merchshop-go/test/helpers/testlog"
 )
 
 const (
@@ -41,6 +42,7 @@ func Setup(t *testing.T, migrationsDir string) *App {
 	t.Helper()
 
 	db := testdb.Setup(t, migrationsDir)
+	logger := testlog.New()
 
 	txManager := postgres.NewTxManager(db)
 
@@ -63,6 +65,7 @@ func Setup(t *testing.T, migrationsDir string) *App {
 	authMW := middleware.NewAuthMiddleware(tokenManager)
 
 	router := routes.NewRouter(
+		logger,
 		authHandler,
 		infoHandler,
 		merchHandler,
