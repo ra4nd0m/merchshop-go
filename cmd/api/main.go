@@ -4,13 +4,16 @@ import (
 	"context"
 	"errors"
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
 	"github.com/ra4nd0m/merchshop-go/internal/config"
 	"github.com/ra4nd0m/merchshop-go/internal/handlers"
+	"github.com/ra4nd0m/merchshop-go/internal/logx"
 	"github.com/ra4nd0m/merchshop-go/internal/middleware"
 	"github.com/ra4nd0m/merchshop-go/internal/routes"
 	"github.com/ra4nd0m/merchshop-go/internal/security"
@@ -25,18 +28,23 @@ func main() {
 		log.Fatalf("load config: %v", err)
 	}
 
+	logger := logx.New(cfg.LogLevel, cfg.LogFormat)
+	slog.SetDefault(logger)
+
 	db, err := postgres.Open(cfg.DatabaseURL)
 	if err != nil {
-		log.Fatalf("open database: %v", err)
+		logger.Error("open database:", slog.Any("error", err))
+		os.Exit(1)
 	}
 	defer func() {
 		if err := db.Close(); err != nil {
-			log.Printf("close database: %v", err)
+			logger.Error("close database:", slog.Any("error", err))
 		}
 	}()
 
 	if err := postgres.RunMigrations(db, "migrations"); err != nil {
-		log.Fatalf("run migrations: %v", err)
+		logger.Error("run migrations:", slog.Any("error", err))
+		os.Exit(1)
 	}
 
 	txManager := postgres.NewTxManager(db)
@@ -59,7 +67,7 @@ func main() {
 
 	authMW := middleware.NewAuthMiddleware(tokenManager)
 
-	router := routes.NewRouter(authHandler, infoHandler, merchHandler, coinHandler, authMW)
+	router := routes.NewRouter(logger, authHandler, infoHandler, merchHandler, coinHandler, authMW)
 
 	srv := &http.Server{
 		Addr:         cfg.HTTPAddr,
@@ -75,7 +83,7 @@ func main() {
 	serverErrCh := make(chan error, 1)
 
 	go func() {
-		log.Printf("starting server on %s", cfg.HTTPAddr)
+		logger.Info("starting server", slog.String("addr", cfg.HTTPAddr))
 
 		err := srv.ListenAndServe()
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -89,11 +97,12 @@ func main() {
 	select {
 	case err := <-serverErrCh:
 		if err != nil {
-			log.Fatalf("server error: %v", err)
+			logger.Error("server error:", slog.Any("error", err))
+			os.Exit(1)
 		}
 		return
 	case <-ctx.Done():
-		log.Println("shutting down server...")
+		logger.Info("shutting down server...")
 	}
 
 	stop()
@@ -102,11 +111,11 @@ func main() {
 	defer cancel()
 
 	if err := srv.Shutdown(shutdpwnCtx); err != nil {
-		log.Printf("graceful shutdown failed: %v", err)
+		logger.Error("graceful shutdown failed:", slog.Any("error", err))
 
 		if err := srv.Close(); err != nil {
-			log.Printf("force close server %v", err)
+			logger.Error("force close server:", slog.Any("error", err))
 		}
 	}
-	log.Println("server stopped")
+	logger.Info("server stopped")
 }
