@@ -12,7 +12,7 @@ logs:
 	docker compose logs -f
 
 run:
-	go run ./cmd/api
+	export $(shell grep -v '^#' .env.local | xargs) && go run ./cmd/api
 
 test:
 	TEST_DATABASE_URL="$(TEST_DATABASE_URL)" go test -v ./...
