@@ -11,6 +11,8 @@ import (
 	"github.com/ra4nd0m/merchshop-go/internal/store/postgres"
 )
 
+const migrationsAdvisoryLockKey int64 = 9_229_001
+
 func Setup(t *testing.T, migrationsDir string) *sql.DB {
 	t.Helper()
 
@@ -35,13 +37,37 @@ func Setup(t *testing.T, migrationsDir string) *sql.DB {
 		t.Fatalf("ping test db: %v", err)
 	}
 
-	if err := postgres.RunMigrations(db, migrationsDir); err != nil {
-		t.Fatalf("run migrations: %v", err)
-	}
+	runMigrationsWithLock(t, db, migrationsDir)
 
 	ResetMutableTables(t, db)
 
 	return db
+}
+
+func runMigrationsWithLock(t *testing.T, db *sql.DB, migrationsDir string) {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		t.Fatalf("open migration lock connection: %v", err)
+	}
+	defer conn.Close()
+
+	if _, err := conn.ExecContext(ctx, "SELECT pg_advisory_lock($1)", migrationsAdvisoryLockKey); err != nil {
+		t.Fatalf("acquire migration advisory lock: %v", err)
+	}
+	defer func() {
+		if _, err := conn.ExecContext(context.Background(), "SELECT pg_advisory_unlock($1)", migrationsAdvisoryLockKey); err != nil {
+			t.Fatalf("release migration advisory lock: %v", err)
+		}
+	}()
+
+	if err := postgres.RunMigrations(db, migrationsDir); err != nil {
+		t.Fatalf("run migrations: %v", err)
+	}
 }
 
 func ResetMutableTables(t *testing.T, db *sql.DB) {
