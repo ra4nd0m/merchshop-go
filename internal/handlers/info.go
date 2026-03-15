@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/ra4nd0m/merchshop-go/internal/domain"
@@ -38,6 +39,11 @@ func (h *InfoHandler) GetInfo(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, walletservice.ErrUserNotFound):
 			writeError(w, http.StatusUnauthorized, "unauthorized")
 		default:
+			slog.ErrorContext(
+				r.Context(), "failed to get wallet info:",
+				slog.Any("error", err),
+				slog.String("path", r.URL.Path),
+			)
 			writeError(w, http.StatusInternalServerError, "internal server error")
 		}
 		return
