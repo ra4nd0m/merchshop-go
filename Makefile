@@ -1,3 +1,7 @@
+TEST_DATABASE_URL ?= postgres://postgres:postgres@localhost:5433/merchshop?sslmode=disable
+
+.PHONY: up down logs run test test-coverage
+
 up:
 	docker compose up -d
 
@@ -11,9 +15,9 @@ run:
 	go run ./cmd/api
 
 test:
-	go test -v ./...
+	TEST_DATABASE_URL="$(TEST_DATABASE_URL)" go test -v ./...
 
 test-coverage:
-	go test -coverprofile=coverage.out ./internal/...
+	TEST_DATABASE_URL="$(TEST_DATABASE_URL)" go test -coverprofile=coverage.out ./internal/...
 	go tool cover -func=coverage.out
 	rm coverage.out
