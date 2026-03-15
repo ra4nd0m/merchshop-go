@@ -50,7 +50,7 @@ func TestBuyItem_UpdatesBalanceAndInventory(t *testing.T) {
 
 	require.Equal(t, http.StatusOK, infoResp.StatusCode)
 
-	infoBody := httpx.DecodeClientJSON[sharedUtils.InfoResponse](t, infoResp)
+	infoBody := httpx.DecodeClientJSON[dto.InfoResponse](t, infoResp)
 	require.Equal(t, 980, infoBody.Coins)
 
 }

@@ -65,7 +65,7 @@ func TestSendCoin_UpdatesBalancesAndHistoryForSenderAndReceiver(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, senderInfoResp.StatusCode)
 
-	senderInfoBody := httpx.DecodeClientJSON[sharedUtils.InfoResponse](t, senderInfoResp)
+	senderInfoBody := httpx.DecodeClientJSON[dto.InfoResponse](t, senderInfoResp)
 	require.Equal(t, 850, senderInfoBody.Coins)
 	require.Len(t, senderInfoBody.CoinHistory.Received, 0)
 	require.Len(t, senderInfoBody.CoinHistory.Sent, 1)
@@ -79,7 +79,7 @@ func TestSendCoin_UpdatesBalancesAndHistoryForSenderAndReceiver(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, receiverInfoResp.StatusCode)
 
-	receiverInfoBody := httpx.DecodeClientJSON[sharedUtils.InfoResponse](t, receiverInfoResp)
+	receiverInfoBody := httpx.DecodeClientJSON[dto.InfoResponse](t, receiverInfoResp)
 	require.Equal(t, 1150, receiverInfoBody.Coins)
 	require.Len(t, receiverInfoBody.CoinHistory.Sent, 0)
 	require.Len(t, receiverInfoBody.CoinHistory.Received, 1)
